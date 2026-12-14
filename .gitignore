@@ -1,0 +1,6 @@
+data_raw/
+data_processed/
+models/
+*.mat
+.venv/
+__pycache__/
