@@ -47,6 +47,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import p1c_hust_severity as p1c  # noqa: E402
 from p1c_hust_severity import (DEFAULT_PROT, W_STAGE, Z, cycle_steps,  # noqa: E402
                                hust_discharge, simulate, wang_k)
 
@@ -54,7 +55,7 @@ DOD = 1.0
 WANG_FULL_AH = 2.0          # "Ah = cycle number x DOD x 2" (Wang Table 3)
 EOL_LOSS = 20.0             # % (EOL = 80 % of nominal, decision D2)
 N_MAX = 20000
-VARIANTS = {"base": (1.45, 10.88), "P1_off": (None, None)}
+VARIANTS = {"base": (1.45, 10.88), "P1_off": (None, None)}   # base replaced from p1_constants.json in main()
 OUT = Path(__file__).resolve().parent.parent / "outputs" / "r1_physics_only"
 report = []
 
@@ -106,11 +107,14 @@ def main():
         return
     if not args.protocols.exists():
         sys.exit(f"ERROR: not found: {args.protocols}")
+    p1c.load_constants()
+    VARIANTS["base"] = (p1c.K_BASE, p1c.RTH_BASE)
     prot = pd.read_csv(args.protocols)
     cols = ["C1_100-60pct_C", "C2_60-40pct_C", "C3_40-20pct_C", "C4_20pct-2V_C"]
     if any(c not in prot.columns for c in cols) or len(prot) != 77:
         sys.exit("ERROR: protocol table does not have the expected 77 rows / C1-C4 columns")
     log(f"R1 physics-only (Wang 2011 absolute) - {len(prot)} HUST protocols; no HUST measurement read")
+    log(f"P1 constants: k {p1c.K_BASE:.3f}, R_th {p1c.RTH_BASE:.2f} K/W, R_int {p1c.R_INT:.5f} Ohm")
     log(f"Ah = N x DOD({DOD}) x {WANG_FULL_AH}; EOL at {EOL_LOSS} % loss; z = {Z}")
 
     pred = prot[["protocol", "channel_file"] + cols].copy()

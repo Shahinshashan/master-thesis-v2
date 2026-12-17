@@ -1,5 +1,5 @@
 """
-p1b_heat_check.py  -  Thesis V2, physics step P1b (check of the heat factor k)   v1.1
+p1b_heat_check.py  -  Thesis V2, physics step P1b (check of the heat factor k)   v1.2 (2017 batches only)
 
 PURPOSE (engineering meaning)
     P1 found that the cell heats up about 1.45 times more than the measured
@@ -34,7 +34,7 @@ PURPOSE (engineering meaning)
 
 ACCEPTANCE RULE (fixed 17 Dec 2026, before running on the full sample)
     Rule 1: median k_ch > 1 and median k_dis > 1.
-    Rule 2: median k_E lies within the P1 range of k, 1.11-1.82 (10-90 %).
+    Rule 2: median k_E lies within the P1 range of k (10-90 %, read from p1_constants.json).
     Both pass   -> variant B is physically supported (k = extra heat from slow losses).
     k_E > 1.82  -> the real heat is even larger than the thermal fit says; the cell's
                    effective heat capacity then includes its holder; k is reported as
@@ -64,10 +64,11 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from p1_thermal_calibration import (CP, DEFAULT_DATA, M_KG, NOMINAL_AH,  # noqa: E402
-                                    RTH_GRID, fit_cycle, simulate_basis)
+                                    RTH_GRID, SOURCE_BATCHES, fit_cycle, select_cells,
+                                    simulate_basis)
 
 U_REF = 3.3                    # V, typical LFP plateau (assumption, used only for the small Q_net correction)
-K_RANGE_P1 = (1.11, 1.82)      # 10-90 % of k from P1 variant B (run 17 Dec 2026)
+K_RANGE_P1 = (1.11, 1.82)      # replaced at run time by the 10-90 % of k in p1_constants.json
 REST_MIN_S = 50.0              # a rest shorter than this is not used for relaxation (2018 batch: ~10 s)
 I_ZERO_A = 0.011               # |I| below 0.01 C (= 0.011 A) counts as "no current"
 TRAPZ = getattr(np, "trapezoid", None) or np.trapz   # numpy >= 2 renamed trapz
@@ -178,10 +179,17 @@ def main():
     ap.add_argument("--cycles", type=int, nargs="+", default=[10, 50, 100, 200, 300])
     ap.add_argument("--seed", type=int, default=20261217)
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--batches", nargs="+", default=SOURCE_BATCHES)
     args = ap.parse_args()
     if args.selftest:
         selftest()
         return
+    global K_RANGE_P1
+    cfile = Path(__file__).resolve().parent.parent / "outputs" / "p1_thermal" / "p1_constants.json"
+    if not cfile.exists():
+        sys.exit(f"ERROR: {cfile} not found - run p1_thermal_calibration.py first")
+    const = json.loads(cfile.read_text())
+    K_RANGE_P1 = (round(const["k_p10"], 2), round(const["k_p90"], 2))
 
     d = args.data_dir
     for p in [d / "cells", d / "s2c1c_thermal_features.csv"]:
@@ -189,10 +197,8 @@ def main():
             sys.exit(f"ERROR: not found: {p}")
     therm = pd.read_csv(d / "s2c1c_thermal_features.csv", usecols=["output_id", "cycle", "temp_valid"])
     valid = set(map(tuple, therm[therm.temp_valid == 1][["output_id", "cycle"]].values))
-    cells = sorted(p.stem for p in (d / "cells").glob("*.npz"))
-    rng = np.random.default_rng(args.seed)                      # same draw as P1
-    chosen = sorted(rng.choice(cells, size=min(args.cells, len(cells)), replace=False))
-    log(f"P1b heat check - cells {len(chosen)} (seed {args.seed}, same as P1); cycles {args.cycles}")
+    _, chosen = select_cells(d, args.batches, args.cells, args.seed)   # same draw as P1
+    log(f"P1b heat check - batches {args.batches}, cells {len(chosen)} (seed {args.seed}, same as P1); cycles {args.cycles}")
     log(f"m*cp = {M_KG*CP:.1f} J/K; U_ref = {U_REF} V; P1 k range = {K_RANGE_P1}")
 
     rows, relax_example = [], None

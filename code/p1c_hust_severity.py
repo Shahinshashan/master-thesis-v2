@@ -16,8 +16,8 @@ PURPOSE (engineering meaning)
 
     The same calculation is repeated with changed inputs (sensitivity), to show
     how much the result depends on the uncertain temperature model:
-      base        k = 1.45, R_th = 10.88 K/W             (P1 variant B medians)
-      k_low/high  k = 1.11 / 1.82                         (P1 10 / 90 %)
+      base        k, R_th = P1 variant B medians        (read from p1_constants.json)
+      k_low/high  k = P1 10 / 90 % values
       Rth_low/high R_th x 0.7 / x 1.3                     (other lab, other holder)
       P1_off      cell temperature = chamber 30 degC everywhere (no thermal model)
 
@@ -34,7 +34,7 @@ CYCLE PROFILE (Ma et al. 2022, Methods; SI Fig. S2)  [F] unless marked
 
 CONSTANTS (stated explicitly)
     m*cp = 0.039 kg * 1127 J/(kg K) = 43.95 J/K     (datasheet; Bryden et al. 2018)
-    R_int = 0.0168 Ohm   median Severson IR over the 111 P1 cycles (same cell type) [A: no ageing]
+    R_int = median Severson IR over the P1 cycles (2017 batches; p1_constants.json) [A: no ageing]
     B(C) linearly interpolated between Wang's C/2, 2C, 6C, 10C values [A]
     z = 0.55, R = 8.314 J/(mol K)
 
@@ -76,9 +76,33 @@ VARIANTS = {                   # name: (k, R_th)
     "Rth_high": (1.45, 10.88 * 1.3),
     "P1_off": (None, None),
 }
+CONSTANTS_FILE = Path(__file__).resolve().parent.parent / "outputs" / "p1_thermal" / "p1_constants.json"
 DEFAULT_PROT = Path(r"D:\Master's Thesis\Thesis_V2\target_hust\hust_cell_protocols.csv")
 OUT = Path(__file__).resolve().parent.parent / "outputs" / "p1c_hust_severity"
 report = []
+
+
+def load_constants(path=None):
+    """Read k, R_th, R_int (P1 variant B medians, 2017 batches) from p1_constants.json and
+    rebuild the run list. Changes the module values used by all functions below."""
+    global R_INT, VARIANTS, K_BASE, RTH_BASE
+    path = Path(path or CONSTANTS_FILE)
+    if not path.exists():
+        sys.exit(f"ERROR: {path} not found - run p1_thermal_calibration.py first")
+    c = json.loads(path.read_text())
+    R_INT, K_BASE, RTH_BASE = c["R_int"], c["k"], c["R_th"]
+    VARIANTS = {
+        "base": (K_BASE, RTH_BASE),
+        "k_low": (c["k_p10"], RTH_BASE),
+        "k_high": (c["k_p90"], RTH_BASE),
+        "Rth_low": (K_BASE, RTH_BASE * 0.7),
+        "Rth_high": (K_BASE, RTH_BASE * 1.3),
+        "P1_off": (None, None),
+    }
+    return c
+
+
+K_BASE, RTH_BASE = 1.45, 10.88     # defaults for the self-test only; main() reads p1_constants.json
 
 
 def log(s=""):
@@ -188,12 +212,15 @@ def main():
         return
     if not args.protocols.exists():
         sys.exit(f"ERROR: not found: {args.protocols}")
+    const = load_constants()
     prot = pd.read_csv(args.protocols)
     cols = ["C1_100-60pct_C", "C2_60-40pct_C", "C3_40-20pct_C", "C4_20pct-2V_C"]
     if any(c not in prot.columns for c in cols) or len(prot) != 77:
         sys.exit("ERROR: protocol table does not have the expected 77 rows / C1-C4 columns")
     log(f"P1c - HUST severity from protocols only; {len(prot)} protocols")
-    log(f"constants: m*cp {M_CP:.2f} J/K, R_int {R_INT} Ohm, T_chamber {T_CHAMBER} degC, rest {REST_S} s, z {Z}")
+    log(f"P1 constants from p1_constants.json (batches {const['batches']}): k {K_BASE:.3f}, "
+        f"k 10-90 % {const['k_p10']:.2f}-{const['k_p90']:.2f}, R_th {RTH_BASE:.2f} K/W")
+    log(f"constants: m*cp {M_CP:.2f} J/K, R_int {R_INT:.5f} Ohm, T_chamber {T_CHAMBER} degC, rest {REST_S} s, z {Z}")
 
     out = prot[["protocol", "channel_file"] + cols].copy()
     for name, (k, r_th) in VARIANTS.items():
@@ -236,7 +263,7 @@ def main():
         fig, ax = plt.subplots(figsize=(9, 4))
         x = np.arange(len(o))
         ax.fill_between(x, sens.min(axis=1), sens.max(axis=1), color="tab:blue", alpha=0.2,
-                        label="range k 1.11-1.82, R_th +-30 %")
+                        label="range k 10-90 %, R_th +-30 %")
         ax.plot(x, o.sigma_cell_base, "o-", ms=3, color="tab:blue", label="base (variant B)")
         ax.plot(x, o.sigma_cell_P1_off, "x", ms=4, color="tab:orange", label="P1 off (30 degC)")
         ax.axhline(1, color="k", lw=0.8, ls=":")
@@ -257,9 +284,9 @@ def main():
         lo, hi = o.iloc[0], o.iloc[-1]
         for row, name in [(lo, "lowest sigma"), (hi, "highest sigma")]:
             c = tuple(float(row[cc]) for cc in cols)
-            t, _, temp = simulate(cycle_steps(hust_discharge(*c)), 1.45, 10.88)
+            t, _, temp = simulate(cycle_steps(hust_discharge(*c)), K_BASE, RTH_BASE)
             ax.plot(t / 60, temp, label=f"{name}: {'-'.join(f'{v:g}' for v in c)}C")
-        t, _, temp = simulate(cycle_steps(REF_DISCHARGE), 1.45, 10.88)
+        t, _, temp = simulate(cycle_steps(REF_DISCHARGE), K_BASE, RTH_BASE)
         ax.plot(t / 60, temp, "k--", label="reference: 4C discharge")
         ax.set_xlabel("time in cycle [min]"); ax.set_ylabel("modelled cell T [degC]"); ax.legend(fontsize=8)
         ax.set_title("P1c: modelled cell temperature over one cycle (base)")

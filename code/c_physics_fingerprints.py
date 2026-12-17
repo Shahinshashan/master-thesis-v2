@@ -17,7 +17,7 @@ PURPOSE (engineering meaning)
                         (Ah-weighted, so it works for measured, non-constant currents)
     Distance between a Severson cell j and a HUST cell h:
         d_jh = Euclidean distance of the fingerprints after scaling each feature by
-               its standard deviation over all 124 + 77 cells
+               its standard deviation over all Severson + HUST cells
     The weights themselves (kernel width h) are fixed later in the pre-registration;
     here only fingerprints and distances are produced, plus diagnostics.
 
@@ -25,15 +25,15 @@ INPUTS (no HUST measurement is read)
     Severson: measured current of one cycle per cell (cycle 100, else the nearest
               usable cycle) from the V1 cell files -> source data only
     HUST:     protocol table (C1-C4) -> idealised cycle as in P1c (Ma 2022 Methods)
-    Same constants for both: k = 1.45, R_th = 10.88 K/W, m*cp = 43.95 J/K,
-    R_int = 0.0168 Ohm (one value for all cells, so the fingerprint reflects the
+    Same constants for both (from p1_constants.json: P1 variant B medians, 2017 batches),
+    m*cp = 43.95 J/K, one R_int for all cells (one value for all cells, so the fingerprint reflects the
     PROTOCOL, not cell-to-cell scatter), chamber 30 degC, 10 repeated cycles.
 
 HOW TO RUN (needs p1c_hust_severity.py in the same folder)
     python code/c_physics_fingerprints.py --selftest
     python code/c_physics_fingerprints.py
 OUTPUT  outputs/c_physics_fingerprints/
-    c_fingerprints.csv, c_distances.csv (124 x 77), c_report.txt, c_settings.json,
+    c_fingerprints.csv, c_distances.csv (Severson cells x 77), c_report.txt, c_settings.json,
     c_fingerprint_scatter.png, c_distance_heatmap.png
 """
 
@@ -46,10 +46,12 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from p1c_hust_severity import (DEFAULT_PROT, M_CP, Q_NOM, R_INT, T_CHAMBER, Z,  # noqa: E402
+import p1c_hust_severity as p1c  # noqa: E402
+from p1_thermal_calibration import SOURCE_BATCHES  # noqa: E402
+from p1c_hust_severity import (DEFAULT_PROT, M_CP, Q_NOM, T_CHAMBER, Z,  # noqa: E402
                                cycle_steps, hust_discharge, reference_speed, wang_k)
 
-K_HEAT, R_TH = 1.45, 10.88
+K_HEAT, R_TH = 1.45, 10.88      # self-test defaults; main() reads p1_constants.json
 N_REPEAT = 10
 CYCLE_CHOICES = [100, 90, 110, 80, 120, 70, 130, 60, 150, 50]
 I_MIN_C = 0.05            # |C-rate| below this counts as rest
@@ -69,7 +71,7 @@ def simulate_trace(c_rate):
     """Thermal model (P1, variant B) for a 1-s current trace in C-rate units, repeated N_REPEAT
     times so the temperature is periodic; returns the temperature of the last repeat."""
     al = np.exp(-1.0 / (M_CP * R_TH))
-    t_ss = T_CHAMBER + K_HEAT * (c_rate * Q_NOM) ** 2 * R_INT * R_TH
+    t_ss = T_CHAMBER + K_HEAT * (c_rate * Q_NOM) ** 2 * p1c.R_INT * R_TH
     temp, out = T_CHAMBER, np.empty(len(c_rate))
     for rep in range(N_REPEAT):
         for j, ts in enumerate(t_ss):
@@ -140,21 +142,28 @@ def main():
     ap.add_argument("--data-dir", type=Path, default=DEFAULT_DATA)
     ap.add_argument("--protocols", type=Path, default=DEFAULT_PROT)
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--batches", nargs="+", default=SOURCE_BATCHES)
     args = ap.parse_args()
     if args.selftest:
         selftest()
         return
+    global K_HEAT, R_TH
+    p1c.load_constants()
+    K_HEAT, R_TH = p1c.K_BASE, p1c.RTH_BASE
     for p in [args.data_dir / "cells", args.protocols]:
         if not p.exists():
             sys.exit(f"ERROR: not found: {p}")
     k_ref, t_ref = reference_speed(K_HEAT, R_TH)
-    log(f"C physics fingerprints - k {K_HEAT}, R_th {R_TH} K/W, R_int {R_INT} Ohm (all cells), "
+    log(f"C physics fingerprints - batches {args.batches}; k {K_HEAT:.3f}, R_th {R_TH:.2f} K/W, "
+        f"R_int {p1c.R_INT:.5f} Ohm (all cells), "
         f"reference 4C mean T {t_ref:.2f} degC")
 
     rows = []
     for f in sorted((args.data_dir / "cells").glob("*.npz")):
         z = np.load(f)
         meta = json.loads(str(z["meta_json"]))
+        if meta.get("source", "")[:10] not in args.batches:
+            continue                                   # 2018 batch excluded (decision 17 Dec 2026)
         cyc, eol = z["summary_cycle"], z["after_eol"]
         used, tr = None, None
         for want in CYCLE_CHOICES:
@@ -236,7 +245,7 @@ def main():
         log(f"WARNING: figures not written: {e}")
     (OUT / "c_report.txt").write_text("\n".join(report), encoding="utf-8")
     (OUT / "c_settings.json").write_text(json.dumps(dict(data_dir=str(args.data_dir), protocols=str(args.protocols),
-        K_HEAT=K_HEAT, R_TH=R_TH, R_INT=R_INT, N_REPEAT=N_REPEAT, CYCLE_CHOICES=CYCLE_CHOICES,
+        K_HEAT=K_HEAT, R_TH=R_TH, R_INT=p1c.R_INT, batches=args.batches, N_REPEAT=N_REPEAT, CYCLE_CHOICES=CYCLE_CHOICES,
         FEATURES=FEATURES, scale=scale.to_dict()), indent=2))
     print(f"\nsaved: {OUT}")
 
