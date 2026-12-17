@@ -1,5 +1,5 @@
 """
-p1b_heat_check.py  -  Thesis V2, physics step P1b (check of the heat factor k)
+p1b_heat_check.py  -  Thesis V2, physics step P1b (check of the heat factor k)   v1.1
 
 PURPOSE (engineering meaning)
     P1 found that the cell heats up about 1.45 times more than the measured
@@ -126,9 +126,15 @@ def relaxation(t_s, i_a, v):
             if rest < REST_MIN_S:
                 return None
             ib, vb = i_a[i - 1], v[i - 1]
-            return dict(rest_s=float(rest), I_before_A=float(ib),
-                        R_inst=float((vb - v[i]) / ib), R_relax=float((vb - v[j - 1]) / ib),
-                        curve=(t_s[i - 1:j] - t_s[i], v[i - 1:j]))
+            # v1.1 (17 Dec 2026): the LAST sample of the rest is an artefact in the Severson
+            # data (voltage dips ~70 mV with I = 0, just before the 1C step starts; checked on
+            # 3 cells). Drop trailing samples that fall more than 20 mV below the previous one.
+            end = j - 1
+            while end > i + 1 and v[end - 1] - v[end] > 0.02:
+                end -= 1
+            return dict(rest_s=float(t_s[end] - t_s[i]), I_before_A=float(ib),
+                        R_inst=float((vb - v[i]) / ib), R_relax=float((vb - v[end]) / ib),
+                        curve=(t_s[i - 1:end + 1] - t_s[i], v[i - 1:end + 1]))
     return None
 
 
@@ -155,6 +161,8 @@ def selftest():
     # relaxation: instant jump 2*R_int*I, total 3*R_int*I
     i3 = np.where(t < 600, 5.0, 0.0)
     v3 = np.where(t < 600, 3.5, 3.5 - 5.0 * r_int * (2 + 1 - np.exp(-(t - 600) / 30)))
+    k_art = np.searchsorted(t, 1195)          # artefact: dip of 70 mV in the last rest sample
+    i3[k_art + 1:] = 1.1; v3 = v3.copy(); v3[k_art] -= 0.07
     r = relaxation(t, i3, v3)
     print(f"  relaxation: true R_inst {2*r_int*1000:.0f} mOhm, R_relax {3*r_int*1000:.0f} mOhm -> "
           f"{r['R_inst']*1000:.1f} / {r['R_relax']*1000:.1f} mOhm")
