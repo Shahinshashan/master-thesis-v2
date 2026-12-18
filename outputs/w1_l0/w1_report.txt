@@ -1,0 +1,11 @@
+w1 - physics-only L0 time-warp predictions for the 77 HUST protocols (no HUST data used)
+  Q_ref: TW1 master shape, level Ah_EOL_ref = 512.9 Ah (R-3); sigma_dis_ref = 0.9565 (R-1)
+  S2 exponent b = 1.877 (SV1, 78 Severson cells)
+
+predicted end of life (cycles) per variant - min / median / max over the 77 protocols:
+  W        s 0.850-1.104  ->  N_EOL 447 / 511 / 580  (spread x1.30)
+  S2       s 0.738-1.203  ->  N_EOL 410 / 527 / 669  (spread x1.63)
+  W_P1off  s 0.949-1.068  ->  N_EOL 462 / 489 / 520  (spread x1.12)
+  rank agreement of protocols, W vs S2: Spearman +1.000
+  rank agreement of protocols, W vs W_P1off: Spearman +0.643
+  [these are predictions; their accuracy is unknown until the test cells are unsealed]

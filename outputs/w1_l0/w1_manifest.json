@@ -1,0 +1,16 @@
+{
+  "frozen": "predictions fixed before any model is trained; compare fingerprints before scoring",
+  "inputs": {
+    "p1c_sigma": "cdfbe189bfad54d1a3176b08aacb84129ef109ad8d9669407e232cb82006ad9f",
+    "r3_qref": "00b53848d3be0cdf1e348d0522d19998f92192be5d786b7ca1d014173405819d",
+    "r3_anchor": "3f4b4d5fbcdc8ae01c22877d6d8f600fad75b27d9e910fa3ad9c7c04c0046138",
+    "sv1_settings": "0417c2fd7689eddf98d87e7c03f77687e97a82bfa24123fddbc8a1194aafe91e"
+  },
+  "outputs": {
+    "w1_curves": "d5270820ed36ac40254485f6ac2d6349f41ff5c25f357359fd8ecca4a0e7320c",
+    "w1_eol": "29a67ee24276262a94c1c731129b8f7b1026f28a5b5def331cc6a0ed8f84f0ba"
+  },
+  "b_S2": 1.8773999404855028,
+  "Ah_EOL_ref": 512.946753496993,
+  "sigma_dis_ref": 0.9565199666122195
+}
