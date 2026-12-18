@@ -1,0 +1,30 @@
+cells: 2017-05-12 41, 2017-06-30 43; HUST-like (C2 < 5.0C): 2017-05-12 39, 2017-06-30 28
+
+1-3) Spearman of stretch s with descriptors (bootstrap 95 % CI)
+  [all cells]
+    2017-05-12 n 41  T_ch_mean rho +0.84  [+0.67, +0.94]
+    2017-05-12 n 41  T_ch_max  rho +0.76  [+0.54, +0.89]
+    2017-05-12 n 41  C1        rho +0.49  [+0.13, +0.77]
+    2017-05-12        partial rho(T_ch_mean, s | C1) +0.81
+    2017-06-30 n 43  T_ch_mean rho +0.29  [-0.06, +0.60]
+    2017-06-30 n 43  T_ch_max  rho +0.31  [-0.05, +0.61]
+    2017-06-30 n 43  C1        rho -0.19  [-0.52, +0.16]
+    2017-06-30        partial rho(T_ch_mean, s | C1) +0.36
+    difference of T_ch_mean correlations between batches: z = 4.04, p = 0.0001
+  [HUST-like only (C2 < 5.0C)]
+    2017-05-12 n 39  T_ch_mean rho +0.81  [+0.61, +0.93]
+    2017-05-12 n 39  T_ch_max  rho +0.74  [+0.50, +0.89]
+    2017-05-12 n 39  C1        rho +0.59  [+0.27, +0.83]
+    2017-05-12        partial rho(T_ch_mean, s | C1) +0.75
+    2017-06-30 n 28  T_ch_mean rho +0.16  [-0.32, +0.59]
+    2017-06-30 n 28  T_ch_max  rho +0.08  [-0.36, +0.54]
+    2017-06-30 n 28  C1        rho +0.20  [-0.21, +0.55]
+    2017-06-30        partial rho(T_ch_mean, s | C1) +0.03
+    difference of T_ch_mean correlations between batches: z = 3.72, p = 0.0002
+
+4) transfer to an unseen batch (stand-in for a new lab): fit log(s) = a + b*T_ch_mean
+  [all cells] train 2017-05-12 -> test 2017-06-30: slope b +0.90 per K, ranking rho +0.29, median predicted/true speed 0.27
+  [all cells] train 2017-06-30 -> test 2017-05-12: slope b +0.79 per K, ranking rho +0.84, median predicted/true speed 3.48
+  [HUST-like only] train 2017-05-12 -> test 2017-06-30: slope b +0.89 per K, ranking rho +0.16, median predicted/true speed 0.27
+  [HUST-like only] train 2017-06-30 -> test 2017-05-12: slope b -0.30 per K, ranking rho -0.81, median predicted/true speed 1.38
+  (ranking rho near the within-batch value = physics transfers; level ratio far from 1 = offset that only target data can fix)
