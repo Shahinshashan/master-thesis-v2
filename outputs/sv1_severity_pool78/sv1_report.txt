@@ -1,0 +1,13 @@
+cells (source pool v3: both 2017 batches minus 5 paused + 1 possibly defective cell): 78; k 1.440, R_th 11.40 K/W, 4C reference T 33.72 degC
+sigma_W (whole cycle) min / median / max: 0.982 / 1.001 / 1.249
+leave-one-cell-out error e = |ln(s_pred / s_true)| (median; 0.10 = about 10 % in ageing speed)
+  0  batch level only (no physics)                    median e 0.089
+  W  Wang severity, literal (b = 1)                   median e 0.077
+  S2 Wang severity, strength calibrated (b fitted)    median e 0.071, fitted slope b 1.88
+  S1 charge-temperature index (diagnostic)            median e 0.073, fitted slope b 0.54
+Spearman(sigma_W, s) within batch: 2017-05-12 +0.65, 2017-06-30 +0.05
+spread of ln sigma_W (std) 0.050 vs spread of ln s within batch (std) 0.160
+S2 vs W: median error lower by 7.1 %, one-sided Wilcoxon p = 0.0831
+  W vs no physics: median error lower by 14.4 %, p = 0.0018
+  S2 vs no physics: median error lower by 20.5 %, p = 0.0052
+DECISION (rule fixed before the run): primary severity for the HUST time-warp = W (S2 reported as sensitivity)

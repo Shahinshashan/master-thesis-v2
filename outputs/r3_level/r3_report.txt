@@ -1,0 +1,28 @@
+source pool: 78 cells; target ESS = 24% of pool = 19
+charge distance to HUST 5C(80%) [C-rate RMS over 0-80 % SOC]: min 0.20, median 0.80, max 2.24
+kernel width h = 0.197 C  ->  ESS 19.0
+
+R3-c (DECIDED) level of Q_ref at L0:
+  Ah_EOL_ref     = 513 Ah  (weighted median, all batches)
+  band           = 505 - 662 Ah  (2017-05-12: 662 Ah, ESS 2.9, 2017-06-30: 505 Ah, ESS 16.2)
+  sigma_dis_ref  = 0.9565  (for sigma_rel, decision R-1)
+  equivalent full cycles at 1.1 Ah: 466 (rough, capacity fades)
+
+cells with the largest weight (share of total weight):
+  EL150800460611  2017-06-30  4.8C(80%)-4.8C     d 0.20  weight   6.9 %  Ah_EOL 474
+  EL150800465027  2017-05-12  4.8C(80%)-4.8C     d 0.20  weight   6.9 %  Ah_EOL 916
+  EL150800463886  2017-05-12  4.8C(80%)-4.8C     d 0.20  weight   6.9 %  Ah_EOL 662
+  EL150800460596  2017-06-30  4.8C(80%)-4.8C     d 0.20  weight   6.9 %  Ah_EOL 487
+  EL150800460597  2017-06-30  4.8C(80%)-4.8C     d 0.20  weight   6.9 %  Ah_EOL 513
+  EL150800460614  2017-06-30  4.9C(27%)-4.75C    d 0.21  weight   6.5 %  Ah_EOL 482
+  EL150800460603  2017-06-30  4.65C(19%)-4.85C   d 0.21  weight   6.4 %  Ah_EOL 505
+  EL150800460652  2017-06-30  4.4C(8%)-4.85C     d 0.24  weight   5.6 %  Ah_EOL 523
+  EL150800460527  2017-06-30  5.2C(10%)-4.75C    d 0.24  weight   5.3 %  Ah_EOL 498
+  EL150800460610  2017-06-30  4.9C(61%)-4.5C     d 0.26  weight   4.8 %  Ah_EOL 529
+  weight held by the 10 cells above: 63 %; per batch: 2017-05-12 17 %, 2017-06-30 83 %
+
+sensitivity (reported only, not used for any decision):
+  R3-c, h x0.5: Ah_EOL_ref 506 Ah, ESS 10.7, band 498-662 Ah
+  R3-c, h x2.0: Ah_EOL_ref 513 Ah, ESS 33.6, band 506-662 Ah
+  R3-a pooled median (no similarity): 545 Ah
+  R3-b one-step 80 % at 4.8-5.4C (7 cells): 539 Ah
