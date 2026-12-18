@@ -1,0 +1,19 @@
+HUST end-of-life gate (EOL = 0.88 Ah, rule = TW1 prepare(), same as source)
+files read: 77; capacity unit detected: ['mAh']
+
+reaches end of life, by Ma et al.'s data attribute:
+eol_how         end_of_record
+data_attribute               
+Test                       22
+Train                      55
+
+Test: 22 of 22 reach end of life
+Train: 55 of 55 reach end of life
+
+cells with quality flags: 0
+
+how the records end (no values, only counts of cells):
+  cells with at least one raw value below 0.88 Ah: 0 of 77
+  cells whose raw values below 0.88 Ah lie only in the last 3 cycles: 0 of 77
+  cells whose last raw value is within 5 mAh of 0.88 Ah: 77 of 77
+  number of raw values below 0.88 Ah per cell (value: number of cells): {0: 77}
