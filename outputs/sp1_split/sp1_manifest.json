@@ -1,0 +1,9 @@
+{
+  "seed": 20261218,
+  "val_share": 0.2,
+  "allocation": {
+    "2017-05-12": 7,
+    "2017-06-30": 9
+  },
+  "source_split_sha256": "fca3d2650660b4b2e1cd2948947583be36a77a2177b6d874478a5d8eccf28917"
+}
