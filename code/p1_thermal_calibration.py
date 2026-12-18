@@ -193,7 +193,7 @@ def main():
         err_d = (f.T_model_dis - f.T_meas_dis).abs().median()
         log(f"  median |model - measured| mean T: charge {err_c:.2f} K, discharge {err_d:.2f} K")
         sp = f[["R_th", "C1"]].corr(method="spearman").iloc[0, 1]
-        log(f"  Spearman(R_th, C1 charge rate) = {sp:.2f}  (near 0 = R_th does not depend on current -> I^2 model consistent)")
+        log(f"  Spearman(R_th, C1 charge rate) = {sp:.2f}  (over all cells; may be mixed with batch effects - check within each batch)")
 
     a = fits[fits.variant == "A"]
     rth_med = float(a.R_th.median())
@@ -207,7 +207,8 @@ def main():
     cell_sum = cell_sum.drop(columns="dT_charge")
     cell_sum.to_csv(OUT / "p1_cell_summary.csv", index=False)
     log()
-    log(f"Chosen value for P1 (variant A median): R_th = {rth_med:.2f} K/W, time constant tau = {M_KG*CP*rth_med/60:.1f} min")
+    log(f"Variant A median (comparison only; variant B is the decided variant): R_th = {rth_med:.2f} K/W, "
+        f"time constant tau = {M_KG*CP*rth_med/60:.1f} min")
     log("Condition for TL-C (physics similarity): spread of the temperature rise during CHARGE across Severson cells")
     log(f"  rise during charge   [K] min/median/max: {cell_sum.rise_charge_K.min():.2f} / "
         f"{cell_sum.rise_charge_K.median():.2f} / {cell_sum.rise_charge_K.max():.2f}")

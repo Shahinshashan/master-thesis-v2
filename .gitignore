@@ -4,3 +4,4 @@ models/
 *.mat
 .venv/
 __pycache__/
+data/
