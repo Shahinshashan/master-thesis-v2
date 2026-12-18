@@ -17,8 +17,10 @@ WHY (engineering meaning)
     computed the same way for HUST cycles).  Baseline 0: s_pred = exp(a_batch) (no physics).
     a_batch = batch level (unexplained offset, TW1), fitted for every variant alike.
 
-TEST (source only, 67 HUST-like cells = second charge step < 5C, both 2017 batches; decided
-      18 Dec 2026, 10:00 CET)
+TEST (source only). v2 (18 Dec 2026, 11:00 CET): source pool v3 = all 2017 cells of both
+      batches minus the 5 paused-and-resumed cells = 79 cells (user decision (a), 10:57 CET).
+      v1 used 67 "HUST-like" cells (C2 < 5C); that filter was based on a mapping error (HUST is
+      5C to 80 % SOC = 5C(80%)-5C in Severson's notation, KB 182) and is no longer used.
     Leave-one-cell-out: every cell is predicted by a model fitted on the other 66 cells.
     Error per cell e = |ln(s_pred / s_true)|  (0.1 = about 10 % error in ageing speed / life).
 DECISION RULE (fixed before the run)
@@ -30,7 +32,7 @@ DECISION RULE (fixed before the run)
 DATA   V1 cell files (measured current of cycle ~100), outputs/bc1_batch_check/bc1_cells.csv,
        outputs/p1_thermal/p1_constants.json (via p1c_hust_severity.load_constants)
 RUN    python code/sv1_severity_variants.py          (self-test: --selftest)
-OUT    outputs/sv1_severity/sv1_cells.csv, sv1_report.txt, sv1_variants.png
+OUT    outputs/sv1_severity_pool79/sv1_cells.csv, sv1_report.txt, sv1_variants.png
 """
 
 import argparse
@@ -48,9 +50,13 @@ import c_physics_fingerprints as cfp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 BC1 = ROOT / "outputs" / "bc1_batch_check" / "bc1_cells.csv"
-OUT = ROOT / "outputs" / "sv1_severity"
+OUT = ROOT / "outputs" / "sv1_severity_pool79"   # v1 (67 cells) stays in outputs/sv1_severity
 DEFAULT_DATA = Path(r"D:\Master's Thesis\Thesis_V1\data_processed")
 I_MIN_C = 0.05
+# 3.6C(80%) / 4C(80%) cells paused at the end of 2017-05-12 and resumed in 2017-06-30
+# (data.matr.io batch pages); their capacity rises after the pause -> excluded (decided 10:39 CET)
+PAUSED = {"EL150800460486", "EL150800460514", "EL150800460623", "EL150800464865", "EL150800464977"}
+N_POOL = 79
 report = []
 
 
@@ -168,8 +174,13 @@ def main():
     cfp.K_HEAT, cfp.R_TH = p1c.K_BASE, p1c.RTH_BASE
     k_ref, t_ref = p1c.reference_speed(cfp.K_HEAT, cfp.R_TH)
     cells = pd.read_csv(BC1)
-    cells = cells[cells.hust_like].reset_index(drop=True)
-    log(f"cells (HUST-like, C2 < 5C, both 2017 batches): {len(cells)}; k {cfp.K_HEAT:.3f}, R_th {cfp.R_TH:.2f} K/W, "
+    found = PAUSED & set(cells.cell.astype(str))
+    if found != PAUSED:
+        sys.exit(f"ERROR: paused cells not found in {BC1}: {sorted(PAUSED - found)} - check the cell IDs")
+    cells = cells[~cells.cell.astype(str).isin(PAUSED)].reset_index(drop=True)
+    if len(cells) != N_POOL:
+        sys.exit(f"ERROR: expected {N_POOL} cells in the source pool, found {len(cells)}")
+    log(f"cells (source pool v3: both 2017 batches minus 5 paused cells): {len(cells)}; k {cfp.K_HEAT:.3f}, R_th {cfp.R_TH:.2f} K/W, "
         f"4C reference T {t_ref:.2f} degC")
     sig = []
     for cid in cells.cell:
