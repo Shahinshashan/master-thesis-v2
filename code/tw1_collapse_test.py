@@ -15,7 +15,9 @@ WHY THIS CHECK (engineering meaning)
     Correction A: no target degradation data in the design phase).
 
 METHOD
-    1. Each cell: discharge capacity Q(N) [Ah] up to end of life (first cycle below 0.88 Ah),
+    1. Each cell: discharge capacity Q(N) [Ah] up to end of life (first cycle below 0.88 Ah;
+       batch 2017-05-12 stopped AT 0.88 Ah without a recorded value below it, so there the end of
+       life is the end of the record, extrapolated from the last 20 cycles - fix of 18 Dec 2026),
        spikes removed by a 5-cycle running median. Throughput axis Ah(N) = cumulative
        discharge capacity. (Also done on the cycle axis N for comparison.)
     2. Stretch-only collapse: u = Ah / Ah_EOL (each cell's own end-of-life throughput).
@@ -64,6 +66,7 @@ NOMINAL_AH, EOL_AH = 1.1, 0.88
 SOURCE_BATCHES = ["2017-05-12", "2017-06-30"]
 U = np.linspace(0, 1, 101)
 A1_MAX, A2_MAX, A3_MAX = 0.010, 0.5, 0.10
+END_TOL = 0.005        # Ah: record counts as ending at end of life if a last value is within 5 mAh of 0.88 Ah
 DEFAULT_DATA = Path(r"D:\Master's Thesis\Thesis_V1\data_processed")
 ROOT = Path(__file__).resolve().parent.parent
 FP = ROOT / "outputs" / "c_physics_fingerprints" / "c_fingerprints.csv"
@@ -87,16 +90,28 @@ def prepare(cycle, q):
     ok = np.isfinite(q) & (q > 0)
     cycle, q = cycle[ok], q[ok]
     qs = running_median(q, 5)
-    below = np.where(qs < EOL_AH)[0]
-    if len(below) == 0 or below[0] < 10:
-        return None
-    j = below[0]
     ah = np.cumsum(qs)
-    f = (qs[j - 1] - EOL_AH) / (qs[j - 1] - qs[j])            # linear interpolation of the crossing
-    ah_eol = ah[j - 1] + f * (ah[j] - ah[j - 1])
-    n_eol = cycle[j - 1] + f * (cycle[j] - cycle[j - 1])
-    noise = float(np.std(q[:j] - running_median(q[:j], 21)))
-    return dict(cycle=cycle[:j + 1], q=qs[:j + 1], ah=ah[:j + 1], ah_eol=ah_eol, n_eol=n_eol, noise=noise)
+    below = np.where(qs < EOL_AH)[0]
+    if len(below) and below[0] >= 10:                           # recorded crossing of 0.88 Ah
+        j = below[0]
+        f = (qs[j - 1] - EOL_AH) / (qs[j - 1] - qs[j])        # linear interpolation of the crossing
+        ah_eol = ah[j - 1] + f * (ah[j] - ah[j - 1])
+        n_eol = cycle[j - 1] + f * (cycle[j] - cycle[j - 1])
+        end, how = j + 1, "crossing"
+    elif len(q) >= 30 and q[-5:].min() <= EOL_AH + END_TOL:
+        # test stopped AT end of life (2017-05-12: last Q 0.880-0.883 Ah, none below 0.88; Severson's
+        # label = last cycle + 1). End of life = linear extrapolation of the last 20 cycles to 0.88 Ah.
+        slope = np.polyfit(cycle[-20:], qs[-20:], 1)[0]
+        if slope >= 0:
+            return None
+        n_eol = cycle[-1] + max(0.0, (qs[-1] - EOL_AH) / -slope)
+        ah_eol = ah[-1] + (n_eol - cycle[-1]) * EOL_AH
+        cycle, qs, ah = np.r_[cycle, n_eol], np.r_[qs, EOL_AH], np.r_[ah, ah_eol]
+        end, how = len(cycle), "end_of_record"
+    else:
+        return None
+    noise = float(np.std(q[:min(end, len(q))] - running_median(q[:min(end, len(q))], 21)))
+    return dict(cycle=cycle[:end], q=qs[:end], ah=ah[:end], ah_eol=ah_eol, n_eol=n_eol, noise=noise, eol_how=how)
 
 
 def on_grid(x, y, xmax):
@@ -172,6 +187,10 @@ def selftest():
     t2, _, _ = collapse(diff)
     assert not verdict(t2)[2], "knee CV should fail for different shapes"
     assert t2.rmse_warp.median() > t.rmse_warp.median()
+    n, q = synth_curve(800, 0.75, rng)
+    stop = np.where(q < EOL_AH)[0][0]
+    c3 = prepare(n[:stop], q[:stop])                            # record stops just before 0.88 Ah
+    assert c3 is not None and c3["eol_how"] == "end_of_record" and abs(c3["n_eol"] - n[stop]) < 5, c3["n_eol"]
     print(f"SELF-TEST PASSED (same shape: RMSE_warp {t.rmse_warp.median()*100:.2f} %, knee CV "
           f"{t.u_knee.std()/t.u_knee.mean():.3f}; different shapes: knee CV {t2.u_knee.std()/t2.u_knee.mean():.3f})")
 
@@ -198,10 +217,13 @@ def main():
             skipped.append(p.stem); continue
         curves[p.stem] = c
         merged = bool("segment" in z.files and np.any(z["segment"] > 0))
-        meta[p.stem] = dict(batch=batch, policy=m.get("policy", ""), merged=merged)
+        meta[p.stem] = dict(batch=batch, policy=m.get("policy", ""), merged=merged, eol_how=c["eol_how"])
     if len(curves) < 10:
         sys.exit(f"ERROR: only {len(curves)} usable cells")
-    log(f"Severson 2017 cells used: {len(curves)}; skipped (no end of life reached): {skipped}")
+    how = pd.Series({c: v["eol_how"] for c, v in curves.items()})
+    log(f"Severson 2017 cells used: {len(curves)} (end of life by recorded crossing: {int((how == 'crossing').sum())}, "
+        f"by end of record within {END_TOL*1000:.0f} mAh of 0.88 Ah: {int((how == 'end_of_record').sum())}); "
+        f"skipped: {skipped}")
     noise = float(np.median([c["noise"] for c in curves.values()]))
     log(f"capacity measurement noise (median std around 21-cycle running median): {noise*1000:.2f} mAh "
         f"= {noise/NOMINAL_AH*100:.2f} % of Q_nom")
@@ -210,7 +232,7 @@ def main():
     results = {}
     for axis in ["ah", "cycle"]:
         t, master, y_u = collapse(curves, axis)
-        t = t.assign(**{k: [meta[c][k] for c in t.cell] for k in ["batch", "policy", "merged"]})
+        t = t.assign(**{k: [meta[c][k] for c in t.cell] for k in ["batch", "policy", "merged", "eol_how"]})
         results[axis] = (t, master, y_u)
         a1, a2, a3, v = verdict(t)
         log()
@@ -230,6 +252,9 @@ def main():
             tm = t[~t.merged]
             log(f"    without the {int(t.merged.sum())} merged (paused and resumed) cells: RMSE_warp median "
                 f"{tm.rmse_warp.median()*100:.2f} %, knee CV {tm.u_knee.std()/tm.u_knee.mean():.3f}")
+        odd = t[t.u_knee < 0.6]
+        if len(odd):
+            log(f"    cells with an early knee (u_knee < 0.6): {[(c[-6:], p) for c, p in zip(odd.cell, odd.policy)]}")
         log(f"  VERDICT ({axis}): {v}")
         t.to_csv(OUT / f"tw1_cells_{axis}.csv", index=False)
         pd.DataFrame({"u": U, "Q_over_Qnom": master}).to_csv(OUT / f"tw1_master_{axis}.csv", index=False)

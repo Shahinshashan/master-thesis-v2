@@ -1,0 +1,49 @@
+P1 calibration audited: 22 cells, 106 fitted cycles (variant B)
+thresholds: heat ratio < 0.25; jump > 2.0 K; discharge std < 0.15 K; robust |z| > 3.5; |T_amb - 30| > 3.0 K; cell flagged if >= 2 flagged cycles
+temp_valid != 1 among fitted cycles: 0  (must be 0)
+  cycles flagged by ratio   : 1
+  cycles flagged by jump    : 0
+  cycles flagged by flat    : 0
+  cycles flagged by outlier : 1
+  cycles flagged by tamb    : 0
+cycles flagged (any reason): 2 of 106
+heat ratio 10/50/90 %: [0.69, 0.94, 1.17]  (V1: median 0.89)
+max jump  10/50/90 %: [0.14, 0.19, 0.24] K
+cells flagged: 1 -> ['EL150800460518']
+flagged cycles:
+  EL150800460518 cycle 50: ratio  (ratio -0.04, jump 0.13 K, R_th 6.0, k 0.84, T_amb 29.1)
+  EL150800460518 cycle 100: outlier  (ratio 0.55, jump 0.13 K, R_th 9.9, k 0.45, T_amb 29.7)
+
+constants check (json k 1.440, R_th 11.40):
+  k      all: 1.44   without flagged: 1.452  change 0.9 %
+  k_p10  all: 1.085   without flagged: 1.099
+  k_p90  all: 1.689   without flagged: 1.691
+  R_th   all: 11.4   without flagged: 11.4  change 0.0 %
+  R_int  all: 0.01705   without flagged: 0.01705  change 0.0 %
+  cycles kept: 103 of 106, cells kept: 21
+  also without the P1d suspects ['EL150800460518', 'EL150800460506']: k 1.46 (1.4 %), R_th 11.53 (1.2 %), R_int 0.01707 (0.1 %), cycles 98
+
+V1 cross-check (s2c1c, 22 Nov 2026) for the audited cells:
+  EL150800453773: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 1.08, V1 rho(dT,IR) 0.42
+  EL150800460473: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 1.16, V1 rho(dT,IR) 0.81
+  EL150800460492: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 1.06, V1 rho(dT,IR) 0.74
+  EL150800460501: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 0.97, V1 rho(dT,IR) 0.63
+  EL150800460506: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 0.54, V1 rho(dT,IR) 0.33  <- P1d suspect
+  EL150800460511: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 0.78, V1 rho(dT,IR) 0.81
+  EL150800460518: V1 T2 0, T1 cycles 0, T2b cycles 40, V1 heat ratio 0.42, V1 rho(dT,IR) 0.10  <- P1d suspect  <- flagged now
+  EL150800460526: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 1.23, V1 rho(dT,IR) 0.51
+  EL150800460528: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 1.07, V1 rho(dT,IR) 0.88
+  EL150800460604: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 1.15, V1 rho(dT,IR) 0.86
+  EL150800460605: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 1.07, V1 rho(dT,IR) 0.16
+  EL150800460622: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 0.74, V1 rho(dT,IR) 0.67
+  EL150800460636: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 1.08, V1 rho(dT,IR) 0.57
+  EL150800460640: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 0.89, V1 rho(dT,IR) 0.43
+  EL150800460641: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 0.89, V1 rho(dT,IR) 0.69
+  EL150800460642: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 1.10, V1 rho(dT,IR) 0.81
+  EL150800460644: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 0.75, V1 rho(dT,IR) 0.49
+  EL150800460649: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 0.99, V1 rho(dT,IR) 0.80
+  EL150800460653: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 0.88, V1 rho(dT,IR) 0.75
+  EL150800460659: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 0.91, V1 rho(dT,IR) 0.42
+  EL150800463229: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 1.13, V1 rho(dT,IR) 0.67
+  EL150800463245: V1 T2 0, T1 cycles 0, T2b cycles 0, V1 heat ratio 0.78, V1 rho(dT,IR) 0.48
+DECISION: constants STAY (all median changes < 5 %)
