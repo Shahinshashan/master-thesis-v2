@@ -1,0 +1,20 @@
+TL-A summary (PREDICTIONS only; the test cells are scored in the final evaluation)
+runs saved: 1065  ({('nophys', 'L1'): 330, ('nophys', 'L2'): 200, ('phys_P1on', 'L0'): 5, ('phys_P1on', 'L1'): 330, ('phys_P1on', 'L2'): 200})
+L0 physics arm, Severson validation error after fine-tuning on physics curves (source data): 0.0162 / 0.0182 / 0.0185 / 0.0167 / 0.0168   best steps 500 / 0 / 0 / 520 / 0
+predicted end of life of the 22 test cells, median over seeds (L0 and L1 only; PREDICTIONS):
+  nophys     L1 N= 25: min    1433  median    1698  max    1889  censored predictions  0.0 %
+  nophys     L1 N= 50: min    1409  median    1650  max    1813  censored predictions  0.0 %
+  nophys     L1 N=100: min    1371  median    1524  max    1636  censored predictions  0.0 %
+  phys_P1on  L0 N=  0: min     919  median     970  max    1094  censored predictions  0.0 %
+  phys_P1on  L1 N= 25: min    1446  median    1890  max    2358  censored predictions  0.0 %
+  phys_P1on  L1 N= 50: min    1336  median    1711  max    2107  censored predictions  0.0 %
+  phys_P1on  L1 N=100: min    1343  median    1548  max    1911  censored predictions  0.0 %
+L2: predicted lives not printed (confidentiality). Censored share of predictions per arm and k:
+  nophys     k= 1:   0.0 %  (1100 predictions)
+  nophys     k= 2:  20.0 %  (1100 predictions)
+  nophys     k= 5:   2.0 %  (1100 predictions)
+  nophys     k=10:   8.0 %  (1100 predictions)
+  phys_P1on  k= 1:   2.0 %  (1100 predictions)
+  phys_P1on  k= 2:  32.0 %  (1100 predictions)
+  phys_P1on  k= 5:   6.0 %  (1100 predictions)
+  phys_P1on  k=10:  34.0 %  (1100 predictions)
