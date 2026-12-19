@@ -1,0 +1,55 @@
+nn0 - MLP test | torch 2.16.0+cpu | device cpu | train 62 / validation 16 cells
+network: 2 LSTM layers x 32 units, dropout 0.2; Adam lr 0.001; batch 16; max 300 epochs, patience 20; clip 1.0; seeds [20261218, 20261219, 20261220, 20261221, 20261222]
+static inputs (use case only): ['ch_C1', 'ch_Q1', 'ch_C2', 'dis_C1', 'dis_C2', 'dis_C3', 'dis_C4']
+  plain  32 units  seed 20261218  best epoch  73  val error 0.0176  (22 s)
+  plain  32 units  seed 20261219  best epoch  64  val error 0.0191  (21 s)
+  plain  32 units  seed 20261220  best epoch  85  val error 0.0218  (27 s)
+  plain  32 units  seed 20261221  best epoch 115  val error 0.0179  (34 s)
+  plain  32 units  seed 20261222  best epoch  89  val error 0.0203  (27 s)
+  mlp    32 units  seed 20261218  best epoch   9  val error 0.0329  (8 s)
+  mlp    32 units  seed 20261219  best epoch  11  val error 0.0322  (8 s)
+  mlp    32 units  seed 20261220  best epoch  14  val error 0.0326  (9 s)
+  mlp    32 units  seed 20261221  best epoch  12  val error 0.0321  (8 s)
+  mlp    32 units  seed 20261222  best epoch  16  val error 0.0328  (9 s)
+robustness: winner 'plain' re-run with (16, 64) units (reported only)
+  plain  16 units  seed 20261218  best epoch 175  val error 0.0189
+  plain  16 units  seed 20261219  best epoch 119  val error 0.0170
+  plain  16 units  seed 20261220  best epoch 124  val error 0.0158
+  plain  16 units  seed 20261221  best epoch 125  val error 0.0174
+  plain  16 units  seed 20261222  best epoch  75  val error 0.0233
+  plain  64 units  seed 20261218  best epoch  93  val error 0.0193
+  plain  64 units  seed 20261219  best epoch  99  val error 0.0172
+  plain  64 units  seed 20261220  best epoch  80  val error 0.0209
+  plain  64 units  seed 20261221  best epoch  89  val error 0.0197
+  plain  64 units  seed 20261222  best epoch 103  val error 0.0188
+columns constant in the training cells (scaled to 0): ['dis_C1', 'dis_C2', 'dis_C3', 'dis_C4']
+
+L0 (no observed cycles) - DECIDES: median per-cell RMSE of Q/Q_nom on the 16 validation cells
+   seed       plain      mlp     gain   Wilcoxon p   rule met
+   20261218  0.0170  0.0312   -84.0 %     0.9999   no
+   20261219  0.0186  0.0310   -66.9 %     0.9998   no
+   20261220  0.0212  0.0311   -46.6 %     0.9992   no
+   20261221  0.0173  0.0310   -78.7 %     0.9999   no
+   20261222  0.0198  0.0313   -57.7 %     0.9998   no
+
+L1, N = 100 observed cycles - reported only: median per-cell RMSE of Q/Q_nom on the 16 validation cells
+   seed       plain      mlp     gain   Wilcoxon p   rule met
+   20261218  0.0185  0.0350   -89.3 %     0.9999   no
+   20261219  0.0199  0.0340   -71.3 %     0.9998   no
+   20261220  0.0229  0.0346   -51.1 %     0.9993   no
+   20261221  0.0187  0.0340   -82.0 %     0.9999   no
+   20261222  0.0211  0.0349   -65.5 %     0.9998   no
+
+DECISION (rule fixed before the run): the dense input layer is NOT kept - rule met in 0 of 5 seeds at L0 (needed: 4); basic network = plain LSTM
+
+all levels (median over cells and seeds, RMSE of Q/Q_nom):
+n_obs           0      25     50     100
+arm   hidden                            
+mlp   32     0.0310 0.0318 0.0326 0.0344
+plain 16     0.0200 0.0198 0.0195 0.0198
+      32     0.0195 0.0198 0.0201 0.0207
+      64     0.0192 0.0194 0.0195 0.0200
+
+trainable parameters: mlp 32 units = 14241, plain 16 units = 3985, plain 32 units = 14113, plain 64 units = 52801
+best epochs: mlp 32: 9-16, plain 16: 75-175, plain 32: 64-115, plain 64: 80-103
+total time 9.9 min
